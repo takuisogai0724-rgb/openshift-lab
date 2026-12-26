@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskboard-config
+  labels:
+    app: taskboard
+data:
+  APP_ENV: "dev-production-ready"
+  APP_VERSION: "1.1.0"
+  WELCOME_MESSAGE: "ConfigMap から注入されたメッセージです！"
+  DATA_DIR: "/data"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: taskboard-secret
+  labels:
+    app: taskboard
+type: Opaque
+stringData:
+  API_KEY: "super-secret-lab-token-change-me"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard
+  labels:
+    app: taskboard
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: taskboard
+  template:
+    metadata:
+      labels:
+        app: taskboard
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: taskboard
+          # 注意: 適用時に IMAGE_NAMESPACE を自分の Project 名に置換するか、
+          # Mission 4 の Kustomize 経由で管理します。
+          image: image-registry.openshift-image-registry.svc:5000/__PROJECT__/taskboard:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: taskboard-config
+            - secretRef:
+                name: taskboard-secret
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskboard
+  labels:
+    app: taskboard
+spec:
+  selector:
+    app: taskboard
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: taskboard
+  labels:
+    app: taskboard
+spec:
+  to:
+    kind: Service
+    name: taskboard
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

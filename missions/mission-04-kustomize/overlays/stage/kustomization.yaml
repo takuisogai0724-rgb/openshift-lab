@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: stage-
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      env: stage
+    includeSelectors: true
+
+replicas:
+  - name: taskboard
+    count: 2
+
+configMapGenerator:
+  - name: taskboard-env
+    literals:
+      - APP_ENV=stage
+      - APP_VERSION=1.2.0-rc1
+      - WELCOME_MESSAGE=【STAGE環境】本番相当の2レプリカ構成です
+      - DATA_DIR=/tmp/taskboard-data
+
+patches:
+  - path: patch-resources.yaml
+  - target:
+      kind: Route
+      name: taskboard
+    patch: |-
+      - op: replace
+        path: /spec/to/name
+        value: stage-taskboard
+
+images:
+  - name: taskboard
+    newName: image-registry.openshift-image-registry.svc:5000/airgroove0724-dev/taskboard
+    newTag: latest

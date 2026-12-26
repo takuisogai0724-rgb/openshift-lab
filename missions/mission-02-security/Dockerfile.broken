@@ -1,0 +1,17 @@
+# 【演習用：わざと失敗する Dockerfile】
+# Docker Desktop（ローカル）では動くが、OpenShift のデフォルトセキュリティ（SCC: restricted-v2）では落ちる典型例！
+FROM node:20-slim
+
+WORKDIR /app
+COPY package.json server.js test.js ./
+
+# 問題1: root 所有のまま /var/taskboard を作成（グループ0への書き込み権限なし）
+RUN mkdir -p /var/taskboard
+
+# 問題2: 特権ポート 80 番で待ち受けようとする（非rootユーザーは 1024 未満のポートを bind できない）
+ENV PORT=80 \
+    DATA_DIR=/var/taskboard \
+    APP_ENV=broken-scc
+
+EXPOSE 80
+CMD ["npm", "start"]

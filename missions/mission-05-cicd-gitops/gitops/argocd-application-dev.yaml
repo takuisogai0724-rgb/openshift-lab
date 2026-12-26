@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taskboard-dev
+spec:
+  project: default
+  source:
+    repoURL: "https://github.com/YOUR_GITHUB_USER/YOUR_REPO.git"
+    targetRevision: main
+    path: missions/mission-04-kustomize/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: YOUR_USER-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true

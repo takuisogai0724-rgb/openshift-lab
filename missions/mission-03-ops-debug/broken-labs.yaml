@@ -1,0 +1,120 @@
+# 【障害対応トラブルシューティング演習】
+# 3つの壊れたワークロードをデプロイして、原因特定と修正に挑戦しよう！
+---
+# Case 1: Pod が起動直後にクラッシュし続ける
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debug-case-1
+  labels:
+    lab: debug
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debug-case-1
+  template:
+    metadata:
+      labels:
+        app: debug-case-1
+    spec:
+      containers:
+        - name: app
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          command: ["sh", "-c", "echo 'Starting app...'; echo 'ERROR: REQUIRED_TOKEN is missing!' >&2; exit 1"]
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+---
+# Case 2: イメージが取得できない
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debug-case-2
+  labels:
+    lab: debug
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debug-case-2
+  template:
+    metadata:
+      labels:
+        app: debug-case-2
+    spec:
+      containers:
+        - name: app
+          image: registry.access.redhat.com/ubi9/nonexistent-image-xyz:9.9.9
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+---
+# Case 3: Pod は Running なのに Route にアクセスすると 503 Application is not available になる
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debug-case-3
+  labels:
+    lab: debug
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debug-case-3
+  template:
+    metadata:
+      labels:
+        app: debug-case-3
+        tier: web
+    spec:
+      containers:
+        - name: web
+          image: image-registry.openshift-image-registry.svc:5000/__PROJECT__/taskboard:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: debug-case-3
+  labels:
+    lab: debug
+spec:
+  # ヒント: ここの selector と Deployment の Pod ラベルをよく見比べよう！
+  selector:
+    app: debug-case-three
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: debug-case-3
+  labels:
+    lab: debug
+spec:
+  to:
+    kind: Service
+    name: debug-case-3
+  port:
+    targetPort: http
+  tls:
+    termination: edge

@@ -1,0 +1,89 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: taskboard-ci-pipeline
+spec:
+  description: Git取得 → 単体テスト → コンテナイメージビルド＆Push → デプロイ反映
+  workspaces:
+    - name: shared-workspace
+  params:
+    - name: git-url
+      type: string
+      description: このリポジトリの Git URL（GitHub等）
+    - name: git-revision
+      type: string
+      default: "main"
+    - name: image-name
+      type: string
+      description: 出力先イメージ（例 image-registry.openshift-image-registry.svc:5000/<user>-dev/taskboard:latest）
+  tasks:
+    - name: fetch-source
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: git-clone
+          - name: namespace
+            value: openshift-pipelines
+      workspaces:
+        - name: output
+          workspace: shared-workspace
+      params:
+        - name: URL
+          value: $(params.git-url)
+        - name: REVISION
+          value: $(params.git-revision)
+
+    - name: unit-test
+      runAfter: ["fetch-source"]
+      taskRef:
+        name: taskboard-unit-test
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+
+    - name: build-and-push
+      runAfter: ["unit-test"]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: buildah
+          - name: namespace
+            value: openshift-pipelines
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+      params:
+        - name: IMAGE
+          value: $(params.image-name)
+        - name: DOCKERFILE
+          value: ./app/Dockerfile
+        - name: CONTEXT
+          value: ./app
+        - name: TLSVERIFY
+          value: "false"
+
+    - name: deploy-dev
+      runAfter: ["build-and-push"]
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: openshift-client
+          - name: namespace
+            value: openshift-pipelines
+      workspaces:
+        - name: manifest-dir
+          workspace: shared-workspace
+      params:
+        - name: SCRIPT
+          value: |
+            oc rollout restart deployment/taskboard || true
+            oc rollout status deployment/taskboard --timeout=120s

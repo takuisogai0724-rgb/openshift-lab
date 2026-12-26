@@ -1,0 +1,23 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: taskboard-ci-run-
+spec:
+  pipelineRef:
+    name: taskboard-ci-pipeline
+  params:
+    - name: git-url
+      value: "https://github.com/YOUR_GITHUB_USER/YOUR_REPO.git"
+    - name: git-revision
+      value: "main"
+    - name: image-name
+      value: "image-registry.openshift-image-registry.svc:5000/YOUR_USER-dev/taskboard:latest"
+  workspaces:
+    - name: shared-workspace
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi

@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: dev-
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      env: dev
+    includeSelectors: true
+
+replicas:
+  - name: taskboard
+    count: 1
+
+configMapGenerator:
+  - name: taskboard-env
+    literals:
+      - APP_ENV=dev
+      - APP_VERSION=1.2.0-dev
+      - WELCOME_MESSAGE=【DEV環境】Kustomize で管理されています
+      - DATA_DIR=/tmp/taskboard-data
+
+patches:
+  - target:
+      kind: Route
+      name: taskboard
+    patch: |-
+      - op: replace
+        path: /spec/to/name
+        value: dev-taskboard
+
+images:
+  - name: taskboard
+    newName: image-registry.openshift-image-registry.svc:5000/airgroove0724-dev/taskboard
+    newTag: latest

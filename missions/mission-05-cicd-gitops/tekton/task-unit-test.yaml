@@ -1,0 +1,24 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: taskboard-unit-test
+spec:
+  description: TaskBoard アプリの単体テスト（npm test）を実行する
+  workspaces:
+    - name: source
+      description: Git リポジトリが clone されたワークスペース
+  params:
+    - name: app-dir
+      type: string
+      default: "app"
+  steps:
+    - name: run-tests
+      image: registry.access.redhat.com/ubi9/nodejs-20-minimal
+      workingDir: $(workspaces.source.path)/$(params.app-dir)
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        echo "=== Running TaskBoard Unit Tests ==="
+        node --version
+        npm test
+        echo "=== Unit Tests Passed ==="
