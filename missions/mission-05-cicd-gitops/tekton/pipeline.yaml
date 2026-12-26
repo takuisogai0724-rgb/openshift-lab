@@ -3,19 +3,19 @@ kind: Pipeline
 metadata:
   name: taskboard-ci-pipeline
 spec:
-  description: Git取得 → 単体テスト → コンテナイメージビルド＆Push → デプロイ反映
+  description: Git取得 → 単体テスト → コンテナイメージビルド＆Push → Kustomizeでdev環境へ自動デプロイ
   workspaces:
     - name: shared-workspace
   params:
     - name: git-url
       type: string
-      description: このリポジトリの Git URL（GitHub等）
+      description: このリポジトリの Git URL
     - name: git-revision
       type: string
       default: "main"
     - name: image-name
       type: string
-      description: 出力先イメージ（例 image-registry.openshift-image-registry.svc:5000/<user>-dev/taskboard:latest）
+      description: 出力先イメージ
   tasks:
     - name: fetch-source
       taskRef:
@@ -65,7 +65,7 @@ spec:
           value: ./app/Dockerfile
         - name: CONTEXT
           value: ./app
-        - name: TLSVERIFY
+        - name: TLS_VERIFY
           value: "false"
 
     - name: deploy-dev
@@ -85,5 +85,9 @@ spec:
       params:
         - name: SCRIPT
           value: |
-            oc rollout restart deployment/taskboard || true
-            oc rollout status deployment/taskboard --timeout=120s
+            echo "=== Applying Kustomize overlay (dev) ==="
+            oc apply -k ./missions/mission-04-kustomize/overlays/dev
+            echo "=== Triggering rolling restart with newly built image ==="
+            oc rollout restart deployment/dev-taskboard
+            oc rollout status deployment/dev-taskboard --timeout=120s
+            echo "=== Deployment succeeded! ==="

@@ -5,12 +5,12 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: "https://github.com/YOUR_GITHUB_USER/YOUR_REPO.git"
+    repoURL: "https://github.com/takuisogai0724-rgb/openshift-lab.git"
     targetRevision: main
     path: missions/mission-04-kustomize/overlays/dev
   destination:
     server: https://kubernetes.default.svc
-    namespace: YOUR_USER-dev
+    namespace: airgroove0724-dev
   syncPolicy:
     automated:
       prune: true

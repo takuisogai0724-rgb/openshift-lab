@@ -7,11 +7,11 @@ spec:
     name: taskboard-ci-pipeline
   params:
     - name: git-url
-      value: "https://github.com/YOUR_GITHUB_USER/YOUR_REPO.git"
+      value: "https://github.com/takuisogai0724-rgb/openshift-lab.git"
     - name: git-revision
       value: "main"
     - name: image-name
-      value: "image-registry.openshift-image-registry.svc:5000/YOUR_USER-dev/taskboard:latest"
+      value: "image-registry.openshift-image-registry.svc:5000/airgroove0724-dev/taskboard:latest"
   workspaces:
     - name: shared-workspace
       volumeClaimTemplate:
